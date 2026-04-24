@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShipsKart Price Prediction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input, .form-group select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .products-container {
+            border: 2px dashed #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 200px;
+        }
+
+        .product-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .product-item:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .product-item input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            flex: 1;
+        }
+
+        .remove-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .remove-btn:hover {
+            background: #c0392b;
+            transform: scale(1.05);
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #27ae60;
+            color: white;
+            margin-right: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #229954;
+            transform: translateY(-2px);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .results-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            display: none;
+        }
+
+        .results-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            font-weight: 700;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffeaea;
+            border: 1px solid #e74c3c;
+            color: #c0392b;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .success {
+            background: #eafaf1;
+            border: 1px solid #27ae60;
+            color: #196f3d;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .product-item {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚢 ShipsKart Price Prediction</h1>
+            <p>Get accurate price predictions for your products</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <h3 style="margin-bottom: 20px; color: #2c3e50;">Global Parameters</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="vendorId">Vendor ID</label>
+                        <input type="text" id="vendorId" value="210" placeholder="Enter vendor ID">
+                    </div>
+                    <div class="form-group">
+                        <label for="portId">Port ID</label>
+                        <input type="text" id="portId" value="2" placeholder="Enter port ID">
+                    </div>
+                    <div class="form-group">
+                        <label for="month">Month</label>
+                        <select id="month">
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8" selected>August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="year">Year</label>
+                        <input type="number" id="year" value="2025" min="2020" max="2030" placeholder="Enter year">
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-section">
+                <h3 style="margin-bottom: 20px; color: #2c3e50;">Products</h3>
+                <div class="products-container" id="productsContainer">
+                    <div class="empty-state">
+                        Click "Add Product" to start adding products for price prediction
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-secondary" onclick="addProduct()">Add Product</button>
+                    <button class="btn btn-secondary" onclick="loadSampleData()">Load Sample Data</button>
+                    <button class="btn btn-primary" onclick="getPrices()">Get Price Predictions</button>
+                </div>
+            </div>
+
+            <div class="results-section" id="resultsSection">
+                <h3 class="results-title">Price Predictions</h3>
+                <div id="resultsContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let productCount = 0;
+        let products = [];
+
+        function addProduct(productId = '') {
+            const container = document.getElementById('productsContainer');
+            
+            // Remove empty state if it exists
+            const emptyState = container.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            productCount++;
+            const productDiv = document.createElement('div');
+            productDiv.className = 'product-item';
+            productDiv.innerHTML = `
+                <input type="number" placeholder="Product ID" value="${productId}" onchange="updateProducts()" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; flex: 1;">
+                <button class="remove-btn" onclick="removeProduct(this)">Remove</button>
+            `;
+            
+            container.appendChild(productDiv);
+            updateProducts();
+        }
+
+        function removeProduct(button) {
+            const container = document.getElementById('productsContainer');
+            button.parentElement.remove();
+            
+            // Show empty state if no products left
+            if (container.children.length === 0) {
+                container.innerHTML = '<div class="empty-state">Click "Add Product" to start adding products for price prediction</div>';
+            }
+            
+            updateProducts();
+        }
+
+        function updateProducts() {
+            const container = document.getElementById('productsContainer');
+            const productItems = container.querySelectorAll('.product-item input');
+            products = Array.from(productItems).map(input => input.value).filter(id => id.trim() !== '');
+        }
+
+        function loadSampleData() {
+            // Clear existing products
+            const container = document.getElementById('productsContainer');
+            container.innerHTML = '';
+            productCount = 0;
+            
+            // Add sample products
+            const sampleProducts = [79691, 79508, 82237, 79785, 79789, 79764];
+            sampleProducts.forEach(productId => {
+                addProduct(productId.toString());
+            });
+        }
+
+        async function getPrices() {
+            updateProducts();
+            
+            if (products.length === 0) {
+                showError('Please add at least one product ID');
+                return;
+            }
+
+            const vendorId = document.getElementById('vendorId').value;
+            const portId = document.getElementById('portId').value;
+            const month = document.getElementById('month').value;
+            const year = document.getElementById('year').value;
+
+            if (!vendorId || !portId || !month || !year) {
+                showError('Please fill in all global parameters');
+                return;
+            }
+
+            // Prepare request data
+            const requestData = products.map(productId => ({
+                product_id: parseInt(productId),
+                vendor_id: vendorId,
+                port_id: portId,
+                month: month,
+                year: year
+            }));
+
+            // Show loading state
+            showLoading();
+
+            try {
+                const response = await fetch('https://cors-anywhere.herokuapp.com/https://shipskart-price-v3-xl3243gfga-uc.a.run.app/predict', {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ApiKey e0e14ed2-0f13-11ee-9ff2-d29b2afe66ec'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status} - ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('API Response:', data);
+                displayResults(data, requestData);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                
+                if (error.message.includes('Failed to fetch') || error.message.includes('CORS')) {
+                    showError(`
+                        <strong>CORS Error Detected!</strong><br><br>
+                        This error occurs because your API doesn't allow requests from browsers. Here are solutions:<br><br>
+                        <strong>Option 1:</strong> Use a local server (recommended)<br>
+                        • Install a simple HTTP server: <code>python -m http.server 8000</code><br>
+                        • Then access: <code>http://localhost:8000</code><br><br>
+                        <strong>Option 2:</strong> Use a CORS proxy<br>
+                        • Try: <code>https://cors-anywhere.herokuapp.com/</code><br><br>
+                        <strong>Option 3:</strong> Ask your API provider to enable CORS<br><br>
+                        <strong>Your curl command works fine!</strong> This is just a browser limitation.
+                    `);
+                } else {
+                    showError(`Failed to fetch prices: ${error.message}`);
+                }
+            }
+        }
+
+        function showLoading() {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            resultsContainer.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Fetching price predictions...</p>
+                </div>
+            `;
+            
+            resultsSection.style.display = 'block';
+        }
+
+        function displayResults(data, requestData) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            // Handle different response formats
+            let resultsArray = [];
+            
+            if (Array.isArray(data)) {
+                resultsArray = data;
+            } else if (data && typeof data === 'object') {
+                if (data.results && Array.isArray(data.results)) {
+                    resultsArray = data.results;
+                } else if (data.predictions && Array.isArray(data.predictions)) {
+                    resultsArray = data.predictions;
+                } else if (data.prices && Array.isArray(data.prices)) {
+                    resultsArray = data.prices;
+                } else {
+                    resultsArray = [data];
+                }
+            } else if (data !== null && data !== undefined) {
+                resultsArray = [data];
+            }
+            
+            if (resultsArray.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="error">
+                        No price predictions returned.<br>
+                        <details style="margin-top: 10px;">
+                            <summary>Raw API Response (click to expand)</summary>
+                            <pre style="background: #f5f5f5; padding: 10px; margin-top: 10px; border-radius: 4px; overflow-x: auto;">${JSON.stringify(data, null, 2)}</pre>
+                        </details>
+                    </div>
+                `;
+                return;
+            }
+
+            // Individual product results (no summary cards since currencies may differ)
+            let resultsHTML = '';
+            
+            resultsArray.forEach((result, index) => {
+                const request = requestData[index] || requestData[0];
+                
+                // Extract all available data
+                let price = 0;
+                let confidence = 'N/A';
+                let tax = 'N/A';
+                let margin = 'N/A';
+                let currency = 'USD';
+                
+                if (typeof result === 'object' && result !== null) {
+                    price = result.Predicted_price || result.price || result.prediction || result.predicted_price || result.value || 0;
+                    confidence = result.Confidence || result.confidence || 'N/A';
+                    tax = result.Tax || result.tax || 'N/A';
+                    margin = result.Margin || result.margin || 'N/A';
+                    currency = result.currency || 'USD';
+                } else {
+                    price = result || 0;
+                }
+                
+                // Get currency symbol
+                const currencySymbol = getCurrencySymbol(currency);
+                
+                resultsHTML += `
+                    <div style="background: white; border: 1px solid #e0e0e0; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 20px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 6px rgba(0,0,0,0.05)'">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <div style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 8px 15px; border-radius: 20px; font-weight: 600; font-size: 0.9rem;">
+                                #${index + 1}
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 2rem; font-weight: 700; color: #27ae60;">
+                                    ${currencySymbol}${formatPrice(price)}
+                                </div>
+                                <div style="font-size: 0.9rem; color: #666; font-weight: 500;">
+                                    ${currency}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 15px;">
+                            <div style="background: #f8f9fa; padding: 10px; border-radius: 6px;">
+                                <div style="font-size: 0.8rem; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Product ID</div>
+                                <div style="font-weight: 600; color: #2c3e50;">${request.product_id}</div>
+                            </div>
+                            <div style="background: #f8f9fa; padding: 10px; border-radius: 6px;">
+                                <div style="font-size: 0.8rem; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Vendor ID</div>
+                                <div style="font-weight: 600; color: #2c3e50;">${request.vendor_id}</div>
+                            </div>
+                            <div style="background: #f8f9fa; padding: 10px; border-radius: 6px;">
+                                <div style="font-size: 0.8rem; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Port ID</div>
+                                <div style="font-weight: 600; color: #2c3e50;">${request.port_id}</div>
+                            </div>
+                            <div style="background: #f8f9fa; padding: 10px; border-radius: 6px;">
+                                <div style="font-size: 0.8rem; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Date</div>
+                                <div style="font-weight: 600; color: #2c3e50;">${getMonthName(request.month)} ${request.year}</div>
+                            </div>
+                        </div>
+                        
+                        ${confidence !== 'N/A' || tax !== 'N/A' || margin !== 'N/A' ? `
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; border-top: 1px solid #eee; padding-top: 15px;">
+                            ${confidence !== 'N/A' ? `
+                            <div style="text-align: center;">
+                                <div style="font-size: 0.8rem; color: #666; margin-bottom: 4px;">Confidence</div>
+                                <div style="font-weight: 600; color: #27ae60;">${Math.round(confidence * 100)}%</div>
+                            </div>
+                            ` : ''}
+                            ${tax !== 'N/A' ? `
+                            <div style="text-align: center;">
+                                <div style="font-size: 0.8rem; color: #666; margin-bottom: 4px;">Tax</div>
+                                <div style="font-weight: 600; color: #e67e22;">${tax}%</div>
+                            </div>
+                            ` : ''}
+                            ${margin !== 'N/A' ? `
+                            <div style="text-align: center;">
+                                <div style="font-size: 0.8rem; color: #666; margin-bottom: 4px;">Margin</div>
+                                <div style="font-weight: 600; color: #8e44ad;">${margin}%</div>
+                            </div>
+                            ` : ''}
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+
+            resultsContainer.innerHTML = resultsHTML;
+            
+            // Add raw JSON response section
+            const rawResponseHTML = `
+                <div style="margin-top: 30px; border-top: 2px solid #eee; padding-top: 20px;">
+                    <details style="background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 15px;">
+                        <summary style="cursor: pointer; font-weight: 600; color: #495057; margin-bottom: 10px; padding: 5px 0;">
+                            🔍 Raw JSON Response (click to expand for debugging)
+                        </summary>
+                        <pre style="background: #ffffff; border: 1px solid #e9ecef; padding: 15px; margin-top: 15px; border-radius: 6px; overflow-x: auto; font-family: 'Courier New', monospace; font-size: 0.9rem; line-height: 1.4; color: #212529; white-space: pre-wrap; word-wrap: break-word;">${JSON.stringify(data, null, 2)}</pre>
+                    </details>
+                </div>
+            `;
+            
+            resultsContainer.innerHTML += rawResponseHTML;
+            
+            // Show success message
+            const successMsg = document.createElement('div');
+            successMsg.className = 'success';
+            successMsg.innerHTML = `<strong>✅ Success!</strong> Retrieved ${resultsArray.length} price prediction(s)`;
+            resultsContainer.insertBefore(successMsg, resultsContainer.firstChild);
+        }
+
+        function showError(message) {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            resultsContainer.innerHTML = `<div class="error">${message}</div>`;
+            resultsSection.style.display = 'block';
+        }
+
+        function formatPrice(price) {
+            const numPrice = parseFloat(price);
+            if (isNaN(numPrice)) {
+                return price;
+            }
+            return numPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function getCurrencySymbol(currency) {
+            const symbols = {
+                'USD': '$',
+                'INR': '₹',
+                'EUR': '€',
+                'GBP': '£',
+                'JPY': '¥',
+                'CNY': '¥',
+                'AUD': 'A$',
+                'CAD': 'C$'
+            };
+            return symbols[currency] || currency + ' ';
+        }
+
+        function getMonthName(monthNum) {
+            const months = [
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'
+            ];
+            return months[parseInt(monthNum) - 1] || monthNum;
+        }
+
+        // Initialize with sample data
+        window.onload = function() {
+            setTimeout(() => {
+                loadSampleData();
+            }, 100);
+        };
+    </script>
+</body>
+</html>

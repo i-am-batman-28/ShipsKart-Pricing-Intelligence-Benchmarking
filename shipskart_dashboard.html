@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShipsKart Analytics Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/papaparse@5/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 2rem;
+            box-shadow: 2px 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            margin-bottom: 2rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .logo i {
+            margin-right: 0.5rem;
+            color: #3498db;
+        }
+
+        .filter-section {
+            margin-bottom: 2rem;
+        }
+
+        .filter-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 0.5rem;
+        }
+
+        .filter-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .filter-input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .multi-select {
+            position: relative;
+        }
+
+        .multi-select-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid #e9ecef;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+
+        .multi-select-option {
+            padding: 0.5rem 0.75rem;
+            cursor: pointer;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #f8f9fa;
+        }
+
+        .multi-select-option:hover {
+            background: #f8f9fa;
+        }
+
+        .multi-select-option.selected {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .selected-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .selected-item {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .selected-item .remove {
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .apply-filters-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .apply-filters-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(52, 152, 219, 0.3);
+        }
+
+        .clear-filters-btn {
+            width: 100%;
+            background: transparent;
+            color: #e74c3c;
+            border: 2px solid #e74c3c;
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 0.5rem;
+        }
+
+        .clear-filters-btn:hover {
+            background: #e74c3c;
+            color: white;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #7f8c8d;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon.blue { background: linear-gradient(135deg, #3498db, #2980b9); color: white; }
+        .stat-icon.green { background: linear-gradient(135deg, #27ae60, #229954); color: white; }
+        .stat-icon.orange { background: linear-gradient(135deg, #f39c12, #e67e22); color: white; }
+        .stat-icon.purple { background: linear-gradient(135deg, #9b59b6, #8e44ad); color: white; }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            font-weight: 500;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+        }
+
+        .data-table-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .table-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .export-btn {
+            background: linear-gradient(135deg, #27ae60, #229954);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.3);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .data-table th {
+            background: #f8f9fa;
+            padding: 1rem 0.75rem;
+            text-align: left;
+            font-weight: 600;
+            color: #2c3e50;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .data-table td {
+            padding: 1rem 0.75rem;
+            border-bottom: 1px solid #e9ecef;
+            transition: background-color 0.2s ease;
+        }
+
+        .data-table tr:hover td {
+            background: #f8f9fa;
+        }
+
+        .currency-badge {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .price-value {
+            font-weight: 600;
+            color: #27ae60;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            font-size: 1.1rem;
+            color: #7f8c8d;
+        }
+
+        .loading i {
+            margin-right: 0.5rem;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffe6e6;
+            color: #d63031;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            margin: 1rem 0;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 3rem;
+            color: #7f8c8d;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                padding: 1rem;
+            }
+            
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar with Filters -->
+        <div class="sidebar">
+            <div class="logo">
+                <i class="fas fa-ship"></i>
+                ShipsKart Analytics
+            </div>
+
+            <div class="filter-section">
+                <div class="filter-title">Filters</div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Product IDs</label>
+                    <div class="multi-select">
+                        <input type="text" class="filter-input" id="productSearch" placeholder="Search and select products...">
+                        <div class="multi-select-dropdown" id="productDropdown"></div>
+                        <div class="selected-items" id="selectedProducts"></div>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Ports</label>
+                    <div class="multi-select">
+                        <input type="text" class="filter-input" id="portSearch" placeholder="Search and select ports...">
+                        <div class="multi-select-dropdown" id="portDropdown"></div>
+                        <div class="selected-items" id="selectedPorts"></div>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Vendor IDs</label>
+                    <div class="multi-select">
+                        <input type="text" class="filter-input" id="vendorSearch" placeholder="Search and select vendors...">
+                        <div class="multi-select-dropdown" id="vendorDropdown"></div>
+                        <div class="selected-items" id="selectedVendors"></div>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Year</label>
+                    <select class="filter-input" id="yearFilter">
+                        <option value="">All Years</option>
+                        <option value="2022">2022</option>
+                        <option value="2023">2023</option>
+                        <option value="2024">2024</option>
+                        <option value="2025">2025</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Month</label>
+                    <select class="filter-input" id="monthFilter">
+                        <option value="">All Months</option>
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Currency</label>
+                    <select class="filter-input" id="currencyFilter">
+                        <option value="">All Currencies</option>
+                        <option value="USD">USD</option>
+                        <option value="EUR">EUR</option>
+                        <option value="INR">INR</option>
+                        <option value="AED">AED</option>
+                        <option value="AUD">AUD</option>
+                        <option value="JPY">JPY</option>
+                        <option value="SAR">SAR</option>
+                        <option value="SGD">SGD</option>
+                    </select>
+                </div>
+
+                <button class="apply-filters-btn" onclick="applyFilters()">
+                    <i class="fas fa-filter"></i> Apply Filters
+                </button>
+                <button class="clear-filters-btn" onclick="clearFilters()">
+                    <i class="fas fa-times"></i> Clear All
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1>Price Analytics Dashboard</h1>
+                <p>Comprehensive analysis of shipping prices across products, ports, and vendors</p>
+            </div>
+
+            <!-- Statistics Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">
+                        <i class="fas fa-database"></i>
+                    </div>
+                    <div class="stat-value" id="totalRecords">-</div>
+                    <div class="stat-label">Total Records</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                    <div class="stat-value" id="avgPrice">-</div>
+                    <div class="stat-label">Average Price</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange">
+                        <i class="fas fa-boxes"></i>
+                    </div>
+                    <div class="stat-value" id="totalProducts">-</div>
+                    <div class="stat-label">Unique Products</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon purple">
+                        <i class="fas fa-anchor"></i>
+                    </div>
+                    <div class="stat-value" id="totalPorts">-</div>
+                    <div class="stat-label">Active Ports</div>
+                </div>
+            </div>
+
+            <!-- Charts and Table -->
+            <div class="content-grid">
+                <div class="chart-container">
+                    <div class="chart-title">Price Trends Over Time</div>
+                    <canvas id="priceChart" height="400"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Price Distribution by Currency</div>
+                    <canvas id="currencyChart" height="400"></canvas>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="data-table-container">
+                <div class="table-header">
+                    <div class="table-title">Filtered Data Results</div>
+                    <button class="export-btn" onclick="exportToCSV()">
+                        <i class="fas fa-download"></i> Export CSV
+                    </button>
+                </div>
+                <input type="text" class="search-box" id="tableSearch" placeholder="Search in results...">
+                <div id="tableContainer">
+                    <div class="loading">
+                        <i class="fas fa-spinner"></i>
+                        Loading data...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allData = [];
+        let filteredData = [];
+        let selectedProducts = new Set();
+        let selectedPorts = new Set();
+        let selectedVendors = new Set();
+        let productList = [];
+        let portList = [];
+        let vendorList = [];
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Multi-select dropdowns
+            setupMultiSelect('productSearch', 'productDropdown', 'selectedProducts', selectedProducts, productList);
+            setupMultiSelect('portSearch', 'portDropdown', 'selectedPorts', selectedPorts, portList);
+            setupMultiSelect('vendorSearch', 'vendorDropdown', 'selectedVendors', selectedVendors, vendorList);
+
+            // Table search
+            document.getElementById('tableSearch').addEventListener('input', function(e) {
+                searchTable(e.target.value);
+            });
+
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('.multi-select')) {
+                    document.querySelectorAll('.multi-select-dropdown').forEach(dropdown => {
+                        dropdown.style.display = 'none';
+                    });
+                }
+            });
+        }
+
+        function setupMultiSelect(searchId, dropdownId, selectedId, selectedSet, dataList) {
+            const searchInput = document.getElementById(searchId);
+            const dropdown = document.getElementById(dropdownId);
+            const selectedContainer = document.getElementById(selectedId);
+
+            searchInput.addEventListener('focus', function() {
+                updateDropdown(dropdown, dataList, selectedSet, searchInput.value);
+                dropdown.style.display = 'block';
+            });
+
+            searchInput.addEventListener('input', function() {
+                updateDropdown(dropdown, dataList, selectedSet, searchInput.value);
+            });
+        }
+
+        function updateDropdown(dropdown, dataList, selectedSet, searchTerm) {
+            dropdown.innerHTML = '';
+            const filtered = dataList.filter(item => 
+                item.toString().toLowerCase().includes(searchTerm.toLowerCase())
+            ).slice(0, 100); // Limit to 100 items for performance
+
+            filtered.forEach(item => {
+                const option = document.createElement('div');
+                option.className = 'multi-select-option';
+                if (selectedSet.has(item)) {
+                    option.classList.add('selected');
+                }
+                option.textContent = item;
+                option.addEventListener('click', function() {
+                    toggleSelection(item, selectedSet, dropdown.parentElement);
+                });
+                dropdown.appendChild(option);
+            });
+        }
+
+        function toggleSelection(item, selectedSet, container) {
+            if (selectedSet.has(item)) {
+                selectedSet.delete(item);
+            } else {
+                selectedSet.add(item);
+            }
+            updateSelectedItems(container, selectedSet);
+        }
+
+        function updateSelectedItems(container, selectedSet) {
+            const selectedContainer = container.querySelector('.selected-items');
+            selectedContainer.innerHTML = '';
+            
+            Array.from(selectedSet).slice(0, 10).forEach(item => { // Show max 10 selected items
+                const tag = document.createElement('div');
+                tag.className = 'selected-item';
+                tag.innerHTML = `${item} <span class="remove" onclick="removeSelection('${item}', selectedSet, this.parentElement.parentElement.parentElement)">&times;</span>`;
+                selectedContainer.appendChild(tag);
+            });
+
+            if (selectedSet.size > 10) {
+                const moreTag = document.createElement('div');
+                moreTag.className = 'selected-item';
+                moreTag.textContent = `+${selectedSet.size - 10} more`;
+                selectedContainer.appendChild(moreTag);
+            }
+        }
+
+        function removeSelection(item, selectedSet, container) {
+            selectedSet.delete(item);
+            updateSelectedItems(container, selectedSet);
+        }
+
+        async function loadData() {
+            try {
+                const response = await fetch('merged_filtered.csv');
+                const csvText = await response.text();
+                
+                Papa.parse(csvText, {
+                    header: true,
+                    complete: function(results) {
+                        allData = results.data.filter(row => row.product_id && row.price); // Filter out empty rows
+                        
+                        // Process dates
+                        allData.forEach(row => {
+                            const date = new Date(row.created_at);
+                            row.year = date.getFullYear();
+                            row.month = date.getMonth() + 1;
+                            row.price = parseFloat(row.price);
+                        });
+
+                        // Get unique values for filters
+                        productList = [...new Set(allData.map(row => row.product_id))].sort((a, b) => a - b);
+                        portList = [...new Set(allData.map(row => row.port))].sort();
+                        vendorList = [...new Set(allData.map(row => row.vendor_id))].sort((a, b) => a - b);
+
+                        filteredData = [...allData];
+                        updateDashboard();
+                    },
+                    error: function(error) {
+                        console.error('Error parsing CSV:', error);
+                        document.getElementById('tableContainer').innerHTML = 
+                            '<div class="error">Error loading data. Please check if the CSV file exists.</div>';
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading CSV:', error);
+                document.getElementById('tableContainer').innerHTML = 
+                    '<div class="error">Error loading data. Please check if the CSV file exists.</div>';
+            }
+        }
+
+        function applyFilters() {
+            filteredData = allData.filter(row => {
+                // Product filter
+                if (selectedProducts.size > 0 && !selectedProducts.has(row.product_id)) {
+                    return false;
+                }
+
+                // Port filter
+                if (selectedPorts.size > 0 && !selectedPorts.has(row.port)) {
+                    return false;
+                }
+
+                // Vendor filter
+                if (selectedVendors.size > 0 && !selectedVendors.has(row.vendor_id)) {
+                    return false;
+                }
+
+                // Year filter
+                const yearFilter = document.getElementById('yearFilter').value;
+                if (yearFilter && row.year != yearFilter) {
+                    return false;
+                }
+
+                // Month filter
+                const monthFilter = document.getElementById('monthFilter').value;
+                if (monthFilter && row.month != monthFilter) {
+                    return false;
+                }
+
+                // Currency filter
+                const currencyFilter = document.getElementById('currencyFilter').value;
+                if (currencyFilter && row.currency !== currencyFilter) {
+                    return false;
+                }
+
+                return true;
+            });
+
+            updateDashboard();
+        }
+
+        function clearFilters() {
+            selectedProducts.clear();
+            selectedPorts.clear();
+            selectedVendors.clear();
+            
+            document.getElementById('yearFilter').value = '';
+            document.getElementById('monthFilter').value = '';
+            document.getElementById('currencyFilter').value = '';
+            document.getElementById('productSearch').value = '';
+            document.getElementById('portSearch').value = '';
+            document.getElementById('vendorSearch').value = '';
+            
+            document.querySelectorAll('.selected-items').forEach(container => {
+                container.innerHTML = '';
+            });
+
+            filteredData = [...allData];
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            updateStatistics();
+            updateCharts();
+            updateTable();
+        }
+
+        function updateStatistics() {
+            const totalRecords = filteredData.length;
+            const avgPrice = filteredData.length > 0 ? 
+                (filteredData.reduce((sum, row) => sum + row.price, 0) / filteredData.length).toFixed(2) : 0;
+            const uniqueProducts = new Set(filteredData.map(row => row.product_id)).size;
+            const uniquePorts = new Set(filteredData.map(row => row.port)).size;
+
+            document.getElementById('totalRecords').textContent = totalRecords.toLocaleString();
+            document.getElementById('avgPrice').textContent = `$${avgPrice}`;
+            document.getElementById('totalProducts').textContent = uniqueProducts.toLocaleString();
+            document.getElementById('totalPorts').textContent = uniquePorts.toLocaleString();
+        }
+
+        function updateCharts() {
+            updatePriceChart();
+            updateCurrencyChart();
+        }
+
+        function updatePriceChart() {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            
+            // Group data by month-year
+            const priceByMonth = {};
+            filteredData.forEach(row => {
+                const key = `${row.year}-${row.month.toString().padStart(2, '0')}`;
+                if (!priceByMonth[key]) {
+                    priceByMonth[key] = [];
+                }
+                priceByMonth[key].push(row.price);
+            });
+
+            const labels = Object.keys(priceByMonth).sort();
+            const avgPrices = labels.map(key => {
+                const prices = priceByMonth[key];
+                return prices.reduce((sum, price) => sum + price, 0) / prices.length;
+            });
+
+            if (window.priceChart) {
+                window.priceChart.destroy();
+            }
+
+            window.priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Average Price',
+                        data: avgPrices,
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toFixed(2);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCurrencyChart() {
+            const ctx = document.getElementById('currencyChart').getContext('2d');
+            
+            const currencyData = {};
+            filteredData.forEach(row => {
+                if (!currencyData[row.currency]) {
+                    currencyData[row.currency] = 0;
+                }
+                currencyData[row.currency]++;
+            });
+
+            const labels = Object.keys(currencyData);
+            const data = Object.values(currencyData);
+            const colors = ['#3498db', '#e74c3c', '#f39c12', '#27ae60', '#9b59b6', '#1abc9c', '#34495e', '#e67e22'];
+
+            if (window.currencyChart) {
+                window.currencyChart.destroy();
+            }
+
+            window.currencyChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors.slice(0, labels.length),
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateTable() {
+            const container = document.getElementById('tableContainer');
+            
+            if (filteredData.length === 0) {
+                container.innerHTML = '<div class="no-data">No data matches your current filters.</div>';
+                return;
+            }
+
+            // Show first 1000 records for performance
+            const displayData = filteredData.slice(0, 1000);
+            
+            const table = document.createElement('table');
+            table.className = 'data-table';
+            
+            // Table header
+            const headerRow = document.createElement('tr');
+            ['Date', 'Product ID', 'Port', 'Vendor ID', 'Currency', 'Price'].forEach(header => {
+                const th = document.createElement('th');
+                th.textContent = header;
+                headerRow.appendChild(th);
+            });
+            
+            const thead = document.createElement('thead');
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+            
+            // Table body
+            const tbody = document.createElement('tbody');
+            displayData.forEach(row => {
+                const tr = document.createElement('tr');
+                
+                // Date
+                const dateCell = document.createElement('td');
+                dateCell.textContent = new Date(row.created_at).toLocaleDateString();
+                tr.appendChild(dateCell);
+                
+                // Product ID
+                const productCell = document.createElement('td');
+                productCell.textContent = row.product_id;
+                tr.appendChild(productCell);
+                
+                // Port
+                const portCell = document.createElement('td');
+                portCell.textContent = row.port;
+                tr.appendChild(portCell);
+                
+                // Vendor ID
+                const vendorCell = document.createElement('td');
+                vendorCell.textContent = row.vendor_id;
+                tr.appendChild(vendorCell);
+                
+                // Currency
+                const currencyCell = document.createElement('td');
+                currencyCell.innerHTML = `<span class="currency-badge">${row.currency}</span>`;
+                tr.appendChild(currencyCell);
+                
+                // Price
+                const priceCell = document.createElement('td');
+                priceCell.innerHTML = `<span class="price-value">${row.currency} ${row.price.toFixed(2)}</span>`;
+                tr.appendChild(priceCell);
+                
+                tbody.appendChild(tr);
+            });
+            
+            table.appendChild(tbody);
+            container.innerHTML = '';
+            container.appendChild(table);
+            
+            if (filteredData.length > 1000) {
+                const notice = document.createElement('div');
+                notice.style.textAlign = 'center';
+                notice.style.marginTop = '1rem';
+                notice.style.color = '#7f8c8d';
+                notice.innerHTML = `Showing first 1,000 of ${filteredData.length.toLocaleString()} records. Apply more specific filters to see all results.`;
+                container.appendChild(notice);
+            }
+        }
+
+        function searchTable(searchTerm) {
+            const rows = document.querySelectorAll('.data-table tbody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(searchTerm.toLowerCase())) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        function exportToCSV() {
+            if (filteredData.length === 0) {
+                alert('No data to export. Please apply filters first.');
+                return;
+            }
+
+            const headers = ['Date', 'Product ID', 'Port', 'Vendor ID', 'Currency', 'Price'];
+            const csvContent = [
+                headers.join(','),
+                ...filteredData.map(row => [
+                    row.created_at,
+                    row.product_id,
+                    `"${row.port}"`,
+                    row.vendor_id,
+                    row.currency,
+                    row.price
+                ].join(','))
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `shipskart_filtered_data_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
